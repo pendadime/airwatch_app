@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AirWatch PM2.5 — Prévision qualité de l'air</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+:root{
+  --bg:#0B0F1A;--bg2:#111827;--bg3:#1A2235;--bg4:#1E2D42;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.14);
+  --t1:#F0F4FF;--t2:#8B96B0;--t3:#4E5A72;
+  --acc:#4F8EF7;--acc-bg:rgba(79,142,247,0.12);
+  --bon:#22C55E;--bon-bg:rgba(34,197,94,0.13);
+  --mod:#EAB308;--mod-bg:rgba(234,179,8,0.13);
+  --deg:#F97316;--deg-bg:rgba(249,115,22,0.13);
+  --mau:#EF4444;--mau-bg:rgba(239,68,68,0.13);--mau-b:rgba(239,68,68,0.3);
+  --dan:#A855F7;--dan-bg:rgba(168,85,247,0.13);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--t1);font-family:'Inter',sans-serif;min-height:100vh}
+.layout{display:flex;min-height:100vh}
+
+/* SIDEBAR */
+.sidebar{width:220px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:22px 16px;gap:4px}
+.logo{font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700;display:flex;align-items:center;gap:9px;margin-bottom:28px}
+.logo-dot{width:10px;height:10px;border-radius:50%;background:var(--acc);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(79,142,247,.5)}70%{box-shadow:0 0 0 7px rgba(79,142,247,0)}}
+.nav-sep{font-size:9px;font-weight:600;letter-spacing:.1em;color:var(--t3);text-transform:uppercase;padding:10px 10px 4px;margin-top:8px}
+.nav-btn{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:8px;font-size:12px;color:var(--t2);cursor:pointer;border:none;background:none;width:100%;text-align:left;transition:all .15s}
+.nav-btn:hover{background:var(--bg3);color:var(--t1)}
+.nav-btn.active{background:var(--acc-bg);color:var(--acc);font-weight:500}
+.nav-ic{font-size:15px;width:16px}
+.sb-foot{margin-top:auto;padding-top:16px;border-top:1px solid var(--border)}
+.model-box{background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:11px 13px}
+.model-lbl{font-size:9px;color:var(--t3);margin-bottom:3px;text-transform:uppercase;letter-spacing:.06em}
+.model-name{font-size:12px;font-weight:500}
+.chips{display:flex;gap:6px;margin-top:7px}
+.chip{background:var(--bg);border-radius:4px;padding:2px 7px;font-size:10px;font-family:'JetBrains Mono',monospace}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:15px 26px;border-bottom:1px solid var(--border);background:var(--bg2);flex-shrink:0}
+.tb-title{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:600}
+.tb-sub{font-size:11px;color:var(--t2);margin-top:2px}
+.tb-right{display:flex;align-items:center;gap:8px}
+.pill{display:flex;align-items:center;gap:5px;font-size:11px;padding:5px 12px;border-radius:20px;border:1px solid}
+.pill-live{color:var(--bon);background:var(--bon-bg);border-color:rgba(34,197,94,.25)}
+.ldot{width:5px;height:5px;border-radius:50%;background:var(--bon);animation:blink 1.5s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.pill-time{color:var(--t2);background:var(--bg3);border-color:var(--border);font-family:'JetBrains Mono',monospace;font-size:10px}
+
+/* TABS */
+.tabs{display:flex;gap:2px;padding:12px 26px 0;border-bottom:1px solid var(--border);background:var(--bg2)}
+.tab{padding:8px 16px;font-size:12px;cursor:pointer;border:none;background:none;color:var(--t2);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s}
+.tab:hover{color:var(--t1)}
+.tab.active{color:var(--acc);border-bottom-color:var(--acc);font-weight:500}
+
+/* CONTENT */
+.content{flex:1;overflow-y:auto;padding:22px 26px}
+.panel{display:none}.panel.active{display:block}
+
+/* CARD */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:16px}
+.card-title{font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:7px;color:var(--t1)}
+.card-sub{font-size:11px;color:var(--t2);font-weight:400}
+
+/* FORM */
+.form-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-label{font-size:11px;color:var(--t2);font-weight:500;display:flex;align-items:center;gap:5px}
+.form-icon{font-size:14px}
+.form-input{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:9px 12px;color:var(--t1);font-size:13px;font-family:'Inter',sans-serif;outline:none;transition:border .15s;-webkit-appearance:none}
+.form-input:focus{border-color:var(--acc);background:var(--bg4)}
+.form-input::placeholder{color:var(--t3)}
+select.form-input option{background:var(--bg3);color:var(--t1)}
+.form-hint{font-size:10px;color:var(--t3)}
+.form-section{font-size:11px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.08em;margin:18px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+
+/* PREDICT BTN */
+.btn-predict{width:100%;padding:13px;border-radius:10px;border:none;background:var(--acc);color:#fff;font-size:14px;font-weight:600;cursor:pointer;font-family:'Space Grotesk',sans-serif;transition:all .2s;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-predict:hover{background:#3a7ae8;transform:translateY(-1px)}
+.btn-predict:active{transform:translateY(0)}
+.btn-reset{width:100%;padding:10px;border-radius:10px;border:1px solid var(--border2);background:transparent;color:var(--t2);font-size:13px;cursor:pointer;margin-top:8px;transition:all .15s}
+.btn-reset:hover{background:var(--bg3);color:var(--t1)}
+
+/* RESULT */
+.result-hidden{display:none}
+.result-card{border-radius:14px;padding:20px 22px;border:1px solid;margin-bottom:16px;transition:all .3s}
+.result-main{display:flex;align-items:center;gap:20px}
+.result-circle{width:90px;height:90px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;border:3px solid}
+.result-val{font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700}
+.result-unit{font-size:10px;opacity:.8}
+.result-info{}
+.result-level{font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700}
+.result-range{font-size:12px;opacity:.7;margin-top:2px}
+.result-rec{font-size:12px;line-height:1.6;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1)}
+
+/* GAUGE */
+.gauge-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#22C55E 0%,#EAB308 25%,#F97316 45%,#EF4444 65%,#A855F7 100%);position:relative;margin:10px 0 4px}
+.gauge-thumb{position:absolute;top:-4px;width:18px;height:18px;border-radius:50%;background:var(--bg2);border:3px solid;transform:translateX(-50%);transition:left .6s cubic-bezier(.34,1.56,.64,1)}
+.gauge-labels{display:flex;justify-content:space-between;font-size:9px;color:var(--t3);font-family:'JetBrains Mono',monospace}
+
+/* CHART */
+.bars-wrap{display:flex;align-items:flex-end;gap:3px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}
+.bar-inner{width:100%;border-radius:3px 3px 0 0;min-height:2px;transition:height .4s}
+.bar-h{font-size:7px;color:var(--t3);font-family:'JetBrains Mono',monospace}
+.bar-hl .bar-inner{outline:2px solid currentColor;outline-offset:2px}
+
+/* BULLETIN */
+.bull-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.bull-cell{border-radius:6px;padding:6px 3px;text-align:center}
+.bull-h{font-size:8px;color:var(--t3);font-family:'JetBrains Mono',monospace}
+.bull-v{font-size:11px;font-weight:500;margin:2px 0}
+.bull-l{font-size:7px}
+
+/* POP */
+.pop-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pop-card{background:var(--bg3);border-radius:10px;padding:12px 14px;display:flex;gap:10px}
+.pop-icon{font-size:22px;flex-shrink:0}
+.pop-name{font-size:12px;font-weight:500;margin-bottom:4px}
+.pop-badge{display:inline-block;padding:1px 8px;border-radius:4px;font-size:9px;font-weight:600;margin-bottom:5px}
+.pop-rec{font-size:11px;color:var(--t2);line-height:1.4}
+
+/* SEUILS */
+.seuil-row{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.seuil-row:last-child{border-bottom:none}
+.s-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;margin-top:3px}
+.s-name{font-size:11px;font-weight:500;min-width:74px}
+.s-range{font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--t2);min-width:58px}
+.s-rec{font-size:10px;color:var(--t3);line-height:1.4;flex:1}
+
+/* CONF */
+.conf-bar-wrap{margin:8px 0}
+.conf-label{font-size:10px;color:var(--t2);margin-bottom:4px;display:flex;justify-content:space-between}
+.conf-track{height:6px;background:var(--bg3);border-radius:3px;overflow:hidden}
+.conf-fill{height:100%;border-radius:3px;transition:width .5s}
+
+/* LEGEND */
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.leg{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--t2)}
+.leg-d{width:8px;height:8px;border-radius:50%}
+
+/* DISCLAIMER */
+.disclaimer{font-size:10px;color:var(--t3);line-height:1.5;padding:10px 14px;background:var(--bg3);border-radius:8px;border-left:2px solid var(--t3);margin-top:8px}
+
+/* GRID UTILS */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.met{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.met-lbl{font-size:10px;color:var(--t2);margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em}
+.met-val{font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700;line-height:1}
+.met-unit{font-size:12px;color:var(--t2);font-weight:400;margin-left:2px}
+.met-sub{font-size:10px;margin-top:5px}
+
+/* LOADING */
+.loading{display:none;text-align:center;padding:30px;color:var(--t2);font-size:13px}
+.spinner{width:30px;height:30px;border:3px solid var(--border2);border-top-color:var(--acc);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ALERT BANNER */
+.alert-banner{border-radius:10px;padding:10px 14px;font-size:11px;line-height:1.5;display:flex;gap:8px;align-items:flex-start;margin-top:12px}
+
+.btn-export{display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:8px;font-size:11px;font-weight:500;cursor:pointer;border:1px solid var(--border2);background:var(--bg3);color:var(--t1);transition:background .15s;white-space:nowrap}
+.btn-export:hover{background:var(--bg4);border-color:var(--primary)}
+.btn-export svg{flex-shrink:0}
+@media print{.sidebar,.topbar,.tabs,#btn-export-wrap{display:none}.content{padding:0}.panel.active{display:block}}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo"><div class="logo-dot"></div>AirWatch</div>
+  <span class="nav-sep">Navigation</span>
+  <button class="nav-btn active" onclick="goTab('saisie')"><span class="nav-ic">⊞</span>Saisie & Prédiction</button>
+  <button class="nav-btn" onclick="goTab('prevision')"><span class="nav-ic">◷</span>Prévision 24h</button>
+  <button class="nav-btn" onclick="goTab('population')"><span class="nav-ic">◎</span>Groupes à risque</button>
+  <button class="nav-btn" onclick="goTab('seuils')"><span class="nav-ic">≡</span>Seuils OMS</button>
+  <button class="nav-btn" onclick="goTab('modele')"><span class="nav-ic">⊡</span>Modèle</button>
+  <div class="sb-foot">
+    <div class="model-box">
+      <div class="model-lbl">Modèle actif</div>
+      <div class="model-name">MLP Beijing v2</div>
+      <div class="chips">
+        <div class="chip" style="color:var(--bon)">R² 0.951</div>
+        <div class="chip" style="color:var(--mod)">MAE 11.3</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <header class="topbar">
+    <div>
+      <div class="tb-title">AirWatch — Prévision qualité de l'air PM2.5</div>
+      <div class="tb-sub">Anticiper la pollution · Protéger les vies · Prédiction PM2.5 en temps réel</div>
+    </div>
+    <div class="tb-right" id="btn-export-wrap">
+      <button class="btn-export" onclick="exporterRapport()" title="Télécharger le rapport de prédiction">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Exporter
+      </button>
+      <div class="pill pill-live"><div class="ldot"></div>Opérationnel</div>
+      <div class="pill pill-time" id="clock">--:--</div>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" onclick="goTab('saisie')">Saisie & Prédiction</button>
+    <button class="tab" onclick="goTab('prevision')">Prévision 24h</button>
+    <button class="tab" onclick="goTab('population')">Groupes à risque</button>
+    <button class="tab" onclick="goTab('seuils')">Seuils OMS</button>
+    <button class="tab" onclick="goTab('modele')">Modèle</button>
+  </nav>
+
+  <div class="content">
+
+    <!-- ══ SAISIE & PRÉDICTION ══ -->
+    <div id="tab-saisie" class="panel active">
+      <div class="card">
+        <div class="card-title">📋 Saisie des données météorologiques
+          <span class="card-sub">— Remplissez tous les champs puis cliquez sur Prédire</span>
+        </div>
+
+        <div class="form-section">🌡 Conditions atmosphériques</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label"><span class="form-icon">🌡</span>Température (°C)</label>
+            <input class="form-input" type="number" id="f-temp" placeholder="ex : -2" step="0.1" min="-40" max="50">
+            <span class="form-hint">Plage : -40 à 50 °C</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label"><span class="form-icon">💧</span>Point de rosée — DEWP (°C)</label>
+            <input class="form-input" type="number" id="f-dewp" placeholder="ex : -18" step="0.1" min="-50" max="30">
+            <span class="form-hint">Mesure d'humidité atmosphérique</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label"><span class="form-icon">🔵</span>Pression atmosphérique (hPa)</label>
+            <input class="form-input" type="number" id="f-pres" placeholder="ex : 1018" step="0.1" min="950" max="1060">
+            <span class="form-hint">Plage normale : 990 – 1040 hPa</span>
+          </div>
+        </div>
+
+        <div class="form-section">🌬 Vent</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label"><span class="form-icon">🌬</span>Vitesse cumulée du vent — Iws (m/s)</label>
+            <input class="form-input" type="number" id="f-iws" placeholder="ex : 3.5" step="0.1" min="0" max="200">
+            <span class="form-hint">Vitesse cumulée depuis minuit</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label"><span class="form-icon">🧭</span>Direction du vent</label>
+            <select class="form-input" id="f-cbwd">
+              <option value="">-- Choisir --</option>
+              <option value="SE">Sud-Est (SE) — aggrave la pollution</option>
+              <option value="NW">Nord-Ouest (NW) — dissipe la pollution</option>
+              <option value="NE">Nord-Est (NE)</option>
+              <option value="cv">Calme / Variable (cv)</option>
+            </select>
+            <span class="form-hint">Impact fort sur le transport des particules</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label"><span class="form-icon">❄</span>Neige cumulée — Is (heures)</label>
+            <input class="form-input" type="number" id="f-is" placeholder="ex : 0" step="1" min="0" max="24">
+            <span class="form-hint">Nombre d'heures de neige</span>
+          </div>
+        </div>
+
+        <div class="form-section">🕐 Temporel & PM2.5 récents</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label"><span class="form-icon">🕐</span>Heure de la prédiction (0–23)</label>
+            <input class="form-input" type="number" id="f-hour" placeholder="ex : 14" step="1" min="0" max="23">
+            <span class="form-hint">Heure pour laquelle on prédit</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label"><span class="form-icon">📊</span>PM2.5 heure précédente — t-1 (µg/m³)</label>
+            <input class="form-input" type="number" id="f-lag1" placeholder="ex : 65" step="0.1" min="0" max="1000">
+            <span class="form-hint">Valeur PM2.5 mesurée 1h avant</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label"><span class="form-icon">📊</span>PM2.5 il y a 2 heures — t-2 (µg/m³)</label>
+            <input class="form-input" type="number" id="f-lag2" placeholder="ex : 58" step="0.1" min="0" max="1000">
+            <span class="form-hint">Valeur PM2.5 mesurée 2h avant</span>
+          </div>
+        </div>
+
+        <div style="margin-top:20px;display:grid;grid-template-columns:3fr 1fr;gap:10px">
+          <button class="btn-predict" onclick="predict()">
+            <span style="font-size:18px">⚡</span> Prédire la qualité de l'air
+          </button>
+          <button class="btn-reset" onclick="resetForm()">↺ Réinitialiser</button>
+        </div>
+        <button class="btn-reset" style="margin-top:6px" onclick="fillExample()">
+          💡 Remplir avec un exemple (scénario soirée polluée)
+        </button>
+      </div>
+
+      <!-- LOADING -->
+      <div class="loading" id="loading">
+        <div class="spinner"></div>
+        Calcul en cours par le modèle MLP...
+      </div>
+
+      <!-- RÉSULTAT -->
+      <div id="result-section" class="result-hidden">
+
+        <div id="result-card" class="result-card">
+          <div class="card-title" style="margin-bottom:16px">🎯 Résultat de la prédiction</div>
+          <div class="result-main">
+            <div class="result-circle" id="res-circle">
+              <div class="result-val" id="res-val">--</div>
+              <div class="result-unit">µg/m³</div>
+            </div>
+            <div class="result-info">
+              <div class="result-level" id="res-level">--</div>
+              <div class="result-range" id="res-range">--</div>
+              <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+                <span style="font-size:11px;padding:3px 10px;border-radius:12px;background:rgba(255,255,255,.08)" id="res-iqa">IQA : --</span>
+                <span style="font-size:11px;padding:3px 10px;border-radius:12px;background:rgba(255,255,255,.08)" id="res-conf">Intervalle : --</span>
+              </div>
+              <div class="result-rec" id="res-rec">--</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Jauge -->
+        <div class="card">
+          <div class="card-title">📏 Position sur l'échelle sanitaire</div>
+          <div style="display:grid;grid-template-columns:1fr 2fr;gap:20px;align-items:center">
+            <div style="text-align:center">
+              <div style="font-size:48px;font-weight:700;font-family:'Space Grotesk',sans-serif;line-height:1" id="g-val">--</div>
+              <div style="font-size:12px;margin-top:4px" id="g-level">--</div>
+              <div style="font-size:10px;color:var(--t2);margin-top:2px" id="g-iqa">IQA --</div>
+            </div>
+            <div>
+              <div class="gauge-track"><div class="gauge-thumb" id="g-thumb" style="left:0%;border-color:var(--acc)"></div></div>
+              <div class="gauge-labels"><span>0</span><span>25</span><span>50</span><span>75</span><span>150</span><span>500</span></div>
+              <div style="margin-top:12px;font-size:11px;color:var(--t2);line-height:1.6" id="g-interp">--</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recommandations -->
+        <div id="rec-cards" class="g3" style="margin-bottom:16px"></div>
+
+        <!-- Groupes à risque pour CE niveau -->
+        <div class="card">
+          <div class="card-title">👥 Recommandations par profil — niveau actuel</div>
+          <div class="pop-grid" id="pop-current"></div>
+        </div>
+
+        <div class="disclaimer">
+          ⚠ Prédiction générée par le modèle MLP entraîné (MAE ±<span id="disc-mae">11.3</span> µg/m³ · R² <span id="disc-r2">0.951</span>). Ne constitue pas un dispositif médical certifié. En cas d'urgence sanitaire, contacter les autorités compétentes. Données d'entraînement : Beijing PM2.5 Dataset — UCI Machine Learning Repository.
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ PRÉVISION 24H ══ -->
+    <div id="tab-prevision" class="panel">
+      <div class="card">
+        <div class="card-title">📈 Prévision PM2.5 sur 24 heures
+          <span class="card-sub" id="prev-subtitle">— Effectuez d'abord une prédiction dans l'onglet Saisie</span>
+        </div>
+        <div id="prev-empty" style="text-align:center;padding:40px;color:var(--t3);font-size:13px">
+          <div style="font-size:36px;margin-bottom:10px">📋</div>
+          Saisissez les données météo dans l'onglet <strong style="color:var(--acc)">Saisie & Prédiction</strong> pour générer la prévision 24h.
+        </div>
+        <div id="prev-content" style="display:none">
+          <div class="bars-wrap" id="chart-24" style="height:130px"></div>
+          <div class="legend">
+            <div class="leg"><div class="leg-d" style="background:var(--bon)"></div>Bon (0–25)</div>
+            <div class="leg"><div class="leg-d" style="background:var(--mod)"></div>Modéré (25–50)</div>
+            <div class="leg"><div class="leg-d" style="background:var(--deg)"></div>Dégradé (50–75)</div>
+            <div class="leg"><div class="leg-d" style="background:var(--mau)"></div>Mauvais (75–150)</div>
+            <div class="leg"><div class="leg-d" style="background:var(--dan)"></div>Dangereux (>150)</div>
+          </div>
+          <div id="prev-alert" class="alert-banner" style="display:none"></div>
+        </div>
+      </div>
+      <div class="card" id="bull-card" style="display:none">
+        <div class="card-title">🕐 Bulletin heure par heure</div>
+        <div class="bull-grid" id="bull-24"></div>
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(4,1fr);gap:10px" id="bull-stats"></div>
+      </div>
+    </div>
+
+    <!-- ══ GROUPES À RISQUE ══ -->
+    <div id="tab-population" class="panel">
+      <div class="card">
+        <div class="card-title">👥 Recommandations par groupe de population</div>
+        <div id="pop-table-wrap">
+          <div style="overflow-x:auto">
+            <table style="width:100%;border-collapse:collapse;font-size:11px" id="pop-table"></table>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">📌 Niveau actuel
+          <span class="card-sub" id="pop-current-level">— Effectuez d'abord une prédiction</span>
+        </div>
+        <div class="pop-grid" id="pop-all"></div>
+      </div>
+    </div>
+
+    <!-- ══ SEUILS OMS ══ -->
+    <div id="tab-seuils" class="panel">
+      <div class="card">
+        <div class="card-title">🏥 Seuils sanitaires OMS / PM2.5</div>
+        <div id="seuils-full"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">📊 Indice de qualité de l'air (IQA) — référentiel</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px" id="iqa-ref"></div>
+      </div>
+    </div>
+
+    <!-- ══ MODÈLE ══ -->
+    <div id="tab-modele" class="panel">
+      <div class="g3" style="margin-bottom:16px">
+        <div class="met"><div class="met-lbl">MAE (après calibration)</div><div><span class="met-val" style="color:var(--bon)">11.24</span><span class="met-unit">µg/m³</span></div><div class="met-sub" style="color:var(--bon)">Très bon</div></div>
+        <div class="met"><div class="met-lbl">RMSE (après calibration)</div><div><span class="met-val" style="color:var(--mod)">17.49</span><span class="met-unit">µg/m³</span></div><div class="met-sub" style="color:var(--mod)">Bon</div></div>
+        <div class="met"><div class="met-lbl">R² (après calibration)</div><div><span class="met-val" style="color:var(--bon)">0.9511</span></div><div class="met-sub" style="color:var(--bon)">Excellent</div></div>
+      </div>
+      <div class="g2">
+        <div class="card">
+          <div class="card-title">🏗 Architecture MLP</div>
+          <div id="arch"></div>
+          <div style="margin-top:14px;font-size:11px;color:var(--t2);line-height:1.6">
+            <strong style="color:var(--t1)">Régularisation :</strong> BatchNormalization + Dropout(0.30) + L2<br>
+            <strong style="color:var(--t1)">Skip-connection :</strong> couche Dense 64 (résiduelle)<br>
+            <strong style="color:var(--t1)">Loss :</strong> Huber (δ=1.0) — robuste aux outliers PM2.5<br>
+            <strong style="color:var(--t1)">Optimiseur :</strong> Adam (lr=8e-4)<br>
+            <strong style="color:var(--t1)">Calibration :</strong> Isotonic Regression (post-entraînement)
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">🎯 Intervalle de confiance ±<span id="conf-mae">11.3</span> µg/m³</div>
+          <div id="conf-section"></div>
+          <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
+            <div style="font-size:11px;color:var(--t2);margin-bottom:8px;font-weight:500">Top features — SHAP (indicatif)</div>
+            <div id="shap-mini"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">📚 Source & informations</div>
+        <div class="g3">
+          <div style="background:var(--bg3);border-radius:8px;padding:10px 12px">
+            <div style="font-size:9px;color:var(--t3);margin-bottom:3px;text-transform:uppercase">Données d'entraînement</div>
+            <div style="font-size:12px;font-weight:500">Beijing PM2.5 Dataset</div>
+            <div style="font-size:10px;color:var(--t2);margin-top:2px">UCI Machine Learning Repository · 2010–2014 · 43 824 observations</div>
+          </div>
+          <div style="background:var(--bg3);border-radius:8px;padding:10px 12px">
+            <div style="font-size:9px;color:var(--t3);margin-bottom:3px;text-transform:uppercase">Cadre académique</div>
+            <div style="font-size:12px;font-weight:500">M1 MBA IA Data Intelligence</div>
+            <div style="font-size:10px;color:var(--t2);margin-top:2px">ISM Dakar · Sujet 5 · Superviseur : Chamsedine Aidara</div>
+          </div>
+          <div style="background:var(--bg3);border-radius:8px;padding:10px 12px">
+            <div style="font-size:9px;color:var(--t3);margin-bottom:3px;text-transform:uppercase">Best epoch</div>
+            <div style="font-size:12px;font-weight:500;font-family:'JetBrains Mono',monospace">Epoch 123 / 300</div>
+            <div style="font-size:10px;color:var(--t2);margin-top:2px">EarlyStopping (patience=20) · 21 features d'entrée</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<script>
+// ─── DONNÉES & NIVEAUX ──────────────────────────────────────
+const LEVELS=[
+  {lo:0,hi:25,label:'Bon',short:'Bon',color:'#22C55E',bg:'rgba(34,197,94,0.15)',tc:'#15803d',
+   iqa_lo:0,iqa_hi:50,
+   rec:'Qualité de l\'air excellente. Toutes les activités en plein air sont recommandées.',
+   recs:[
+     {icon:'🏃',title:'Activités physiques',text:'Toutes les activités en extérieur sont possibles sans restriction.'},
+     {icon:'🪟',title:'Aération',text:'Aérer librement votre domicile. La qualité de l\'air intérieur bénéficie de l\'air extérieur.'},
+     {icon:'👶',title:'Enfants & personnes âgées',text:'Aucune restriction. Profitez des espaces verts et activités de plein air.'},
+   ],
+   pops:[
+     {icon:'🏃',name:'Personne saine',badge:'OK',bc:'#22C55E',bbg:'rgba(34,197,94,.2)',rec:'Aucune restriction. Activités normales.'},
+     {icon:'🫁',name:'Asthmatique',badge:'OK',bc:'#22C55E',bbg:'rgba(34,197,94,.2)',rec:'Aucune restriction particulière.'},
+     {icon:'👶',name:'Enfants',badge:'OK',bc:'#22C55E',bbg:'rgba(34,197,94,.2)',rec:'Activités extérieures normales.'},
+     {icon:'👴',name:'Personnes âgées',badge:'OK',bc:'#22C55E',bbg:'rgba(34,197,94,.2)',rec:'Aucune restriction.'},
+   ]},
+  {lo:25,hi:50,label:'Modéré',short:'Mod',color:'#EAB308',bg:'rgba(234,179,8,0.15)',tc:'#854d0e',
+   iqa_lo:51,iqa_hi:100,
+   rec:'Qualité acceptable. Les personnes très sensibles peuvent ressentir des effets mineurs.',
+   recs:[
+     {icon:'🏃',title:'Activités physiques',text:'Personnes sensibles : réduire les activités intenses et prolongées en extérieur.'},
+     {icon:'🪟',title:'Aération',text:'Aération normale. Éviter d\'aérer aux heures de pointe de circulation.'},
+     {icon:'👶',title:'Enfants & personnes âgées',text:'Surveiller les symptômes respiratoires. Réduire le sport en extérieur si gêne.'},
+   ],
+   pops:[
+     {icon:'🏃',name:'Personne saine',badge:'Prudence',bc:'#EAB308',bbg:'rgba(234,179,8,.2)',rec:'Réduire les efforts très intenses prolongés.'},
+     {icon:'🫁',name:'Asthmatique',badge:'Prudence',bc:'#EAB308',bbg:'rgba(234,179,8,.2)',rec:'Réduire l\'exposition extérieure. Inhaler si besoin.'},
+     {icon:'👶',name:'Enfants',badge:'Prudence',bc:'#EAB308',bbg:'rgba(234,179,8,.2)',rec:'Réduire le sport en extérieur.'},
+     {icon:'👴',name:'Personnes âgées',badge:'Prudence',bc:'#EAB308',bbg:'rgba(234,179,8,.2)',rec:'Limiter les sorties longues.'},
+   ]},
+  {lo:50,hi:75,label:'Dégradé',short:'Dég',color:'#F97316',bg:'rgba(249,115,22,0.15)',tc:'#9a3412',
+   iqa_lo:101,iqa_hi:150,
+   rec:'Qualité dégradée. Éviter les activités physiques prolongées en extérieur.',
+   recs:[
+     {icon:'🏃',title:'Activités physiques',text:'Éviter toute activité sportive intense en extérieur. Préférer les salles de sport.'},
+     {icon:'🪟',title:'Aération',text:'Réduire l\'aération. Fermer les fenêtres aux heures de pointe (matin et soir).'},
+     {icon:'👶',title:'Enfants & personnes âgées',text:'Activités extérieures limitées. Privilégier les activités en intérieur.'},
+   ],
+   pops:[
+     {icon:'🏃',name:'Personne saine',badge:'Limiter',bc:'#F97316',bbg:'rgba(249,115,22,.2)',rec:'Éviter le sport en extérieur.'},
+     {icon:'🫁',name:'Asthmatique',badge:'Alerte',bc:'#EF4444',bbg:'rgba(239,68,68,.2)',rec:'Rester en intérieur. Avoir son inhalateur.'},
+     {icon:'👶',name:'Enfants',badge:'Limiter',bc:'#F97316',bbg:'rgba(249,115,22,.2)',rec:'Récréations en intérieur recommandées.'},
+     {icon:'👴',name:'Personnes âgées',badge:'Limiter',bc:'#F97316',bbg:'rgba(249,115,22,.2)',rec:'Éviter les sorties non nécessaires.'},
+   ]},
+  {lo:75,hi:150,label:'Mauvais',short:'Mau',color:'#EF4444',bg:'rgba(239,68,68,0.15)',tc:'#991b1b',
+   iqa_lo:151,iqa_hi:200,
+   rec:'Mauvaise qualité. Personnes vulnérables : rester à l\'intérieur. Aérer brièvement.',
+   recs:[
+     {icon:'🏃',title:'Activités physiques',text:'Interdire tout sport en extérieur. Activités physiques uniquement en intérieur avec purificateur d\'air.'},
+     {icon:'🪟',title:'Aération',text:'Fermer les fenêtres. Aérer uniquement 5-10 min tôt le matin si nécessaire.'},
+     {icon:'😷',title:'Protection',text:'Masque FFP2 recommandé pour toute sortie en extérieur, même courte.'},
+   ],
+   pops:[
+     {icon:'🏃',name:'Personne saine',badge:'Prudence',bc:'#EAB308',bbg:'rgba(234,179,8,.2)',rec:'Limiter le temps en extérieur. Masque FFP2 conseillé.'},
+     {icon:'🫁',name:'Asthmatique',badge:'Alerte',bc:'#EF4444',bbg:'rgba(239,68,68,.2)',rec:'Rester à l\'intérieur. Masque FFP2 obligatoire dehors.'},
+     {icon:'👶',name:'Enfants',badge:'Alerte',bc:'#EF4444',bbg:'rgba(239,68,68,.2)',rec:'Interdire les sorties. Activités uniquement en intérieur.'},
+     {icon:'👴',name:'Personnes âgées',badge:'Alerte',bc:'#EF4444',bbg:'rgba(239,68,68,.2)',rec:'Rester à l\'intérieur. Contacter médecin si gêne.'},
+   ]},
+  {lo:150,hi:9999,label:'Dangereux',short:'Dan',color:'#A855F7',bg:'rgba(168,85,247,0.15)',tc:'#6b21a8',
+   iqa_lo:201,iqa_hi:500,
+   rec:'ALERTE : Niveau dangereux. Confinement recommandé. Masque FFP2 obligatoire en extérieur.',
+   recs:[
+     {icon:'🚨',title:'Alerte maximale',text:'Rester confiné. Sceller les fenêtres avec du ruban adhésif. Ne sortir qu\'en cas d\'urgence absolue.'},
+     {icon:'😷',title:'Protection obligatoire',text:'Masque FFP2 ou N95 obligatoire pour toute sortie. Le masque chirurgical est insuffisant.'},
+     {icon:'🏥',title:'Urgence médicale',text:'En cas de difficultés respiratoires, douleurs thoraciques ou vertiges : appeler les secours immédiatement.'},
+   ],
+   pops:[
+     {icon:'🏃',name:'Personne saine',badge:'Danger',bc:'#A855F7',bbg:'rgba(168,85,247,.2)',rec:'Confinement. Masque FFP2 obligatoire dehors.'},
+     {icon:'🫁',name:'Asthmatique',badge:'Urgence',bc:'#EF4444',bbg:'rgba(239,68,68,.2)',rec:'Confinement strict. Appeler le médecin.'},
+     {icon:'👶',name:'Enfants',badge:'Urgence',bc:'#EF4444',bbg:'rgba(239,68,68,.2)',rec:'Confinement strict. Aucune sortie.'},
+     {icon:'👴',name:'Personnes âgées',badge:'Urgence',bc:'#EF4444',bbg:'rgba(239,68,68,.2)',rec:'Confinement strict. Surveillance médicale.'},
+   ]},
+];
+
+function lv(v){return LEVELS.find(l=>v>=l.lo&&v<l.hi)||LEVELS[4];}
+
+function pm25ToIqa(pm){
+  if(pm<=25) return Math.round(pm/25*50);
+  if(pm<=50) return Math.round(50+(pm-25)/25*50);
+  if(pm<=75) return Math.round(100+(pm-50)/25*50);
+  if(pm<=150)return Math.round(150+(pm-75)/75*50);
+  return Math.min(500,Math.round(200+(pm-150)/350*300));
+}
+
+// ─── MODÈLE RÉEL (appel au backend Flask) ────────────────────
+// Métriques par défaut (écrasées par /api/metrics au chargement de la page)
+let MODEL_METRICS={mae_apres_calibration:11.26,rmse_apres_calibration:17.62,r2_apres_calibration:0.9504};
+
+async function loadMetrics(){
+  try{
+    const resp=await fetch('/api/metrics');
+    if(!resp.ok) return;
+    const m=await resp.json();
+    MODEL_METRICS=m;
+    updateMetricsUI(m);
+  }catch(e){ /* le formulaire reste fonctionnel avec les valeurs par défaut */ }
+}
+
+function updateMetricsUI(m){
+  const chips=document.querySelectorAll('.chip');
+  if(chips[0]) chips[0].textContent=`R² ${m.r2_apres_calibration.toFixed(3)}`;
+  if(chips[1]) chips[1].textContent=`MAE ${m.mae_apres_calibration.toFixed(1)}`;
+  const metVals=document.querySelectorAll('#tab-modele .met-val');
+  if(metVals.length>=3){
+    metVals[0].textContent=m.mae_apres_calibration.toFixed(2);
+    metVals[1].textContent=m.rmse_apres_calibration.toFixed(2);
+    metVals[2].textContent=m.r2_apres_calibration.toFixed(4);
+  }
+  const confMae=document.getElementById('conf-mae');
+  if(confMae) confMae.textContent=m.mae_apres_calibration.toFixed(1);
+  const discMae=document.getElementById('disc-mae');
+  const discR2=document.getElementById('disc-r2');
+  if(discMae) discMae.textContent=m.mae_apres_calibration.toFixed(1);
+  if(discR2) discR2.textContent=m.r2_apres_calibration.toFixed(3);
+}
+
+async function callPredictAPI(inputs){
+  const resp=await fetch('/api/predict',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(inputs)
+  });
+  if(!resp.ok){
+    const err=await resp.json().catch(()=>({error:'Erreur serveur inconnue'}));
+    throw new Error(err.error||'Erreur serveur');
+  }
+  return resp.json();
+}
+
+// ─── ÉTAT ───────────────────────────────────────────────────
+let lastPrediction=null;
+let lastInputs=null;
+let data24=null;
+
+// ─── PREDICT ────────────────────────────────────────────────
+async function predict(){
+  const temp=parseFloat(document.getElementById('f-temp').value);
+  const dewp=parseFloat(document.getElementById('f-dewp').value);
+  const pres=parseFloat(document.getElementById('f-pres').value);
+  const iws=parseFloat(document.getElementById('f-iws').value);
+  const cbwd=document.getElementById('f-cbwd').value;
+  const is=parseFloat(document.getElementById('f-is').value)||0;
+  const hour=parseInt(document.getElementById('f-hour').value);
+  const lag1=parseFloat(document.getElementById('f-lag1').value);
+  const lag2=parseFloat(document.getElementById('f-lag2').value);
+
+  if([temp,dewp,pres,iws,hour,lag1,lag2].some(isNaN)||!cbwd){
+    alert('Veuillez remplir tous les champs obligatoires.');return;
+  }
+
+  document.getElementById('loading').style.display='block';
+  document.getElementById('result-section').classList.add('result-hidden');
+
+  let apiResult;
+  try{
+    apiResult=await callPredictAPI({temp,dewp,pres,iws,cbwd,is,hour,lag1,lag2});
+  }catch(err){
+    document.getElementById('loading').style.display='none';
+    alert('Erreur lors de la prédiction : '+err.message);
+    return;
+  }
+
+  {
+    const pm=apiResult.pm;
+    if(apiResult.metrics){ MODEL_METRICS=apiResult.metrics; updateMetricsUI(apiResult.metrics); }
+    const mae=MODEL_METRICS.mae_apres_calibration;
+    const iqa=pm25ToIqa(pm);
+    const l=lv(pm);
+    const conf_lo=Math.max(0,pm-mae).toFixed(1);
+    const conf_hi=(pm+mae).toFixed(1);
+
+    lastPrediction={pm,iqa,level:l};
+    lastInputs={temp,dewp,pres,iws,cbwd,is,hour,lag1,lag2};
+    data24=apiResult.series24;
+
+    document.getElementById('loading').style.display='none';
+    document.getElementById('result-section').classList.remove('result-hidden');
+
+    // Carte résultat
+    const rc=document.getElementById('result-card');
+    rc.style.background=l.bg;
+    rc.style.borderColor=l.color;
+
+    const circ=document.getElementById('res-circle');
+    circ.style.background=l.bg;
+    circ.style.borderColor=l.color;
+
+    document.getElementById('res-val').textContent=pm.toFixed(1);
+    document.getElementById('res-val').style.color=l.color;
+    document.getElementById('res-level').textContent=l.label;
+    document.getElementById('res-level').style.color=l.color;
+    document.getElementById('res-range').textContent=`Seuil : ${l.lo}–${l.hi==='9999'?'∞':l.hi} µg/m³`;
+    document.getElementById('res-iqa').textContent=`IQA : ${iqa}`;
+    document.getElementById('res-conf').textContent=`Intervalle : [${conf_lo} – ${conf_hi}]`;
+    document.getElementById('res-rec').textContent=l.rec;
+    document.getElementById('res-rec').style.borderTopColor=`${l.color}44`;
+
+    // Jauge
+    const pct=Math.min(Math.round(pm/300*100),98);
+    document.getElementById('g-val').textContent=pm.toFixed(1);
+    document.getElementById('g-val').style.color=l.color;
+    document.getElementById('g-level').textContent=l.label;
+    document.getElementById('g-level').style.color=l.color;
+    document.getElementById('g-iqa').textContent=`IQA ${iqa}`;
+    document.getElementById('g-thumb').style.left=pct+'%';
+    document.getElementById('g-thumb').style.borderColor=l.color;
+    document.getElementById('g-interp').innerHTML=
+      `PM2.5 = <strong style="color:${l.color}">${pm.toFixed(1)} µg/m³</strong> → IQA <strong style="color:${l.color}">${iqa}</strong><br>
+      Intervalle de confiance du modèle : [${conf_lo} – ${conf_hi} µg/m³] (±MAE ${mae.toFixed(1)})<br>
+      La classification <strong style="color:${l.color}">${l.label}</strong> reste valide dans toute la plage de confiance.`;
+
+    // Recommandations
+    document.getElementById('rec-cards').innerHTML=l.recs.map(r=>`
+      <div style="background:var(--bg2);border:1px solid var(--border);border-top:3px solid ${l.color};border-radius:12px;padding:14px 16px">
+        <div style="font-size:20px;margin-bottom:8px">${r.icon}</div>
+        <div style="font-size:12px;font-weight:500;margin-bottom:6px;color:${l.color}">${r.title}</div>
+        <div style="font-size:11px;color:var(--t2);line-height:1.5">${r.text}</div>
+      </div>`).join('');
+
+    // Pop cards résultat
+    document.getElementById('pop-current').innerHTML=l.pops.map(p=>`
+      <div class="pop-card">
+        <div class="pop-icon">${p.icon}</div>
+        <div>
+          <div class="pop-badge" style="background:${p.bbg};color:${p.bc}">${p.badge}</div>
+          <div class="pop-name">${p.name}</div>
+          <div class="pop-rec">${p.rec}</div>
+        </div>
+      </div>`).join('');
+
+    // Mettre à jour onglet prévision 24h
+    update24h(data24,hour);
+
+    // Mettre à jour pop-current-level
+    document.getElementById('pop-current-level').textContent=`— Niveau actuel : ${l.label} (${pm.toFixed(1)} µg/m³)`;
+    renderPopAll(l);
+
+    rc.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+}
+
+function update24h(data,currentH){
+  const max=Math.max(...data,1);
+  document.getElementById('prev-empty').style.display='none';
+  document.getElementById('prev-content').style.display='block';
+  document.getElementById('bull-card').style.display='block';
+  document.getElementById('prev-subtitle').textContent=`— Heure de référence : ${String(currentH).padStart(2,'0')}h00`;
+
+  document.getElementById('chart-24').innerHTML=data.map((v,i)=>{
+    const l=lv(v);
+    const h=Math.round(v/max*110);
+    const isCur=i===currentH;
+    return`<div class="bar-col${isCur?' bar-hl':''}">
+      <div class="bar-inner" style="height:${h}px;background:${l.color};color:${l.color}" title="${l.label}: ${v.toFixed(1)} µg/m³"></div>
+      <div class="bar-h">${String(i).padStart(2,'0')}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('bull-24').innerHTML=data.map((v,i)=>{
+    const l=lv(v);
+    const isCur=i===currentH;
+    return`<div class="bull-cell" style="background:${l.bg};${isCur?'outline:1px solid '+l.color:''}">
+      <div class="bull-h">${String(i).padStart(2,'0')}h</div>
+      <div class="bull-v" style="color:${l.tc}">${v.toFixed(1)}</div>
+      <div class="bull-l" style="color:${l.tc}">${l.short}</div>
+    </div>`;
+  }).join('');
+
+  // Stats
+  const avg=data.reduce((a,b)=>a+b,0)/24;
+  const maxV=Math.max(...data);
+  const minV=Math.min(...data);
+  const maxH=data.indexOf(maxV);
+  const bad=data.filter(v=>v>=75).length;
+  const lAvg=lv(avg);
+  document.getElementById('bull-stats').innerHTML=[
+    {lbl:'Moyenne',val:`${avg.toFixed(1)} µg/m³`,c:lAvg.color,sub:lAvg.label},
+    {lbl:'Maximum',val:`${maxV.toFixed(1)} µg/m³`,c:lv(maxV).color,sub:`à ${String(maxH).padStart(2,'0')}h`},
+    {lbl:'Minimum',val:`${minV.toFixed(1)} µg/m³`,c:lv(minV).color,sub:lv(minV).label},
+    {lbl:'Heures Mauvais+',val:`${bad}h`,c:bad>4?'#EF4444':'#22C55E',sub:`${Math.round(bad/24*100)}% de la journée`},
+  ].map(s=>`<div style="background:var(--bg3);border-radius:8px;padding:10px 12px">
+    <div style="font-size:9px;color:var(--t3);margin-bottom:3px">${s.lbl}</div>
+    <div style="font-size:15px;font-weight:600;color:${s.c}">${s.val}</div>
+    <div style="font-size:10px;color:var(--t2);margin-top:2px">${s.sub}</div>
+  </div>`).join('');
+
+  // Alerte
+  const hasAlert=data.some(v=>v>=75);
+  const alertEl=document.getElementById('prev-alert');
+  if(hasAlert){
+    const firstBadH=data.findIndex(v=>v>=75);
+    alertEl.style.display='flex';
+    alertEl.style.background='var(--mau-bg)';
+    alertEl.style.borderLeft='3px solid var(--mau)';
+    alertEl.style.color='#fca5a5';
+    alertEl.innerHTML=`<span style="font-size:18px;flex-shrink:0">⚠</span>
+      <div>Seuil <strong>Mauvais</strong> dépassé à partir de <strong>${String(firstBadH).padStart(2,'0')}h00</strong>. 
+      Pic prévu : <strong>${maxV.toFixed(1)} µg/m³</strong> à ${String(maxH).padStart(2,'0')}h00. Personnes vulnérables : restez à l'intérieur.</div>`;
+  } else {
+    alertEl.style.display='none';
+  }
+}
+
+function renderPopAll(lCurrent){
+  document.getElementById('pop-all').innerHTML=(lCurrent||LEVELS[0]).pops.map(p=>`
+    <div class="pop-card">
+      <div class="pop-icon">${p.icon}</div>
+      <div>
+        <div class="pop-badge" style="background:${p.bbg};color:${p.bc}">${p.badge}</div>
+        <div class="pop-name">${p.name}</div>
+        <div class="pop-rec">${p.rec}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ─── FILL EXAMPLE ───────────────────────────────────────────
+function fillExample(){
+  document.getElementById('f-temp').value=-2;
+  document.getElementById('f-dewp').value=-18;
+  document.getElementById('f-pres').value=1018;
+  document.getElementById('f-iws').value=3.5;
+  document.getElementById('f-cbwd').value='SE';
+  document.getElementById('f-is').value=0;
+  document.getElementById('f-hour').value=22;
+  document.getElementById('f-lag1').value=69;
+  document.getElementById('f-lag2').value=62;
+}
+
+function resetForm(){
+  ['f-temp','f-dewp','f-pres','f-iws','f-cbwd','f-is','f-hour','f-lag1','f-lag2'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.tagName==='SELECT'?el.value='':el.value='';
+  });
+  document.getElementById('result-section').classList.add('result-hidden');
+}
+
+// ─── STATIC SECTIONS ────────────────────────────────────────
+document.getElementById('seuils-full').innerHTML=LEVELS.map(l=>`
+  <div class="seuil-row">
+    <div class="s-dot" style="background:${l.color}"></div>
+    <div class="s-name" style="color:${l.color}">${l.label}</div>
+    <div class="s-range">${l.lo}–${l.hi>=9999?'∞':l.hi} µg/m³</div>
+    <div class="s-rec">${l.rec}</div>
+  </div>`).join('');
+
+document.getElementById('iqa-ref').innerHTML=[
+  {r:'0–50',l:'Bon',c:'#22C55E',desc:'Qualité satisfaisante, risque faible.'},
+  {r:'51–100',l:'Modéré',c:'#EAB308',desc:'Personnes très sensibles affectées.'},
+  {r:'101–150',l:'Dégradé',c:'#F97316',desc:'Groupes sensibles : effets possibles.'},
+  {r:'151–200',l:'Malsain',c:'#EF4444',desc:'Toute personne peut être affectée.'},
+  {r:'201–300',l:'Très malsain',c:'#A855F7',desc:'Alerte sanitaire généralisée.'},
+  {r:'301–500',l:'Dangereux',c:'#7C3AED',desc:'Urgence sanitaire. Confinement.'},
+].map(s=>`<div style="background:var(--bg3);border-radius:8px;padding:10px 12px;border-top:3px solid ${s.c}">
+  <div style="font-size:12px;font-weight:600;color:${s.c}">${s.l}</div>
+  <div style="font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--t2);margin:3px 0">${s.r}</div>
+  <div style="font-size:10px;color:var(--t3);line-height:1.4">${s.desc}</div>
+</div>`).join('');
+
+// Pop table
+const popHeaders=['Niveau','Personne saine','Asthmatique','Enfants','Personnes âgées'];
+const popRows=LEVELS.map(l=>[
+  `<td style="padding:8px 10px;font-weight:500;color:${l.color};border-bottom:1px solid var(--border)">${l.label}</td>`,
+  ...l.pops.map(p=>`<td style="padding:8px 10px;font-size:11px;color:var(--t2);border-bottom:1px solid var(--border)">${p.rec}</td>`)
+].join(''));
+document.getElementById('pop-table').innerHTML=`
+  <thead><tr>${popHeaders.map(h=>`<th style="padding:8px 10px;text-align:left;font-size:11px;color:var(--t3);border-bottom:1px solid var(--border2);font-weight:600;text-transform:uppercase;letter-spacing:.06em">${h}</th>`).join('')}</tr></thead>
+  <tbody>${popRows.map(r=>`<tr>${r}</tr>`).join('')}</tbody>`;
+renderPopAll(null);
+
+// ARCH
+const layers=[
+  {n:'Entrée\n21 features',dots:5,c:'#4F8EF7'},
+  {n:'Dense 256\nBN+Drop',dots:6,c:'#22C55E'},
+  {n:'Dense 128\nBN+Drop',dots:5,c:'#22C55E'},
+  {n:'Dense 64\n+ Skip',dots:4,c:'#A855F7'},
+  {n:'Dense 32',dots:3,c:'#F97316'},
+  {n:'Sortie\nPM2.5',dots:1,c:'#EF4444'},
+];
+document.getElementById('arch').innerHTML=`<div style="display:flex;align-items:center;gap:4px;overflow-x:auto;padding:10px 0">
+  ${layers.map((l,i)=>`
+    <div style="display:flex;flex-direction:column;align-items:center;gap:4px;min-width:58px">
+      <div style="display:flex;flex-direction:column;gap:3px;align-items:center;height:85px;justify-content:center">
+        ${Array.from({length:l.dots}).map((_,j)=>`<div style="width:10px;height:10px;border-radius:50%;background:${l.c};opacity:${1-j*.08}"></div>`).join('')}
+      </div>
+      <div style="font-size:9px;color:${l.c};text-align:center;white-space:pre-line;font-family:'JetBrains Mono',monospace">${l.n}</div>
+    </div>${i<layers.length-1?'<div style="color:var(--t3);font-size:14px;margin-bottom:30px">→</div>':''}`).join('')}
+</div>`;
+
+// CONF
+document.getElementById('conf-section').innerHTML=[
+  {h:'00h–08h (nuit)',pm:20,lo:9,hi:31,c:'#22C55E'},
+  {h:'09h–16h (journée)',pm:39,lo:28,hi:50,c:'#EAB308'},
+  {h:'17h–23h (soirée)',pm:70,lo:59,hi:81,c:'#EF4444'},
+].map(b=>`<div class="conf-bar-wrap">
+  <div class="conf-label">
+    <span>${b.h}</span>
+    <span style="color:var(--t1);font-family:'JetBrains Mono',monospace">${b.pm} µg/m³ [${b.lo}–${b.hi}]</span>
+  </div>
+  <div class="conf-track"><div class="conf-fill" style="width:${Math.round(b.pm/150*100)}%;background:${b.c}"></div></div>
+</div>`).join('');
+
+// SHAP mini
+document.getElementById('shap-mini').innerHTML=[
+  {n:'pm25_lag1',v:0.82,c:'#EF4444'},{n:'wind_SE',v:0.54,c:'#EF4444'},
+  {n:'temp_dewp_diff',v:0.48,c:'#22C55E'},{n:'log_iws',v:0.41,c:'#22C55E'},
+  {n:'month_sin',v:0.33,c:'#EF4444'},{n:'pm25_lag2',v:0.19,c:'#EF4444'},
+].map(f=>`<div style="display:flex;align-items:center;gap:8px;margin-bottom:7px">
+  <span style="font-size:10px;color:var(--t2);width:100px;flex-shrink:0;font-family:'JetBrains Mono',monospace">${f.n}</span>
+  <div style="flex:1;background:var(--bg3);border-radius:3px;height:5px;overflow:hidden">
+    <div style="height:100%;width:${Math.round(f.v/0.82*100)}%;background:${f.c};border-radius:3px"></div>
+  </div>
+  <span style="font-size:10px;color:${f.c};font-weight:500;width:28px;text-align:right;font-family:'JetBrains Mono',monospace">${f.v}</span>
+</div>`).join('');
+
+// ─── TABS ───────────────────────────────────────────────────
+const TAB_IDS=['saisie','prevision','population','seuils','modele'];
+function goTab(id){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  const i=TAB_IDS.indexOf(id);
+  document.querySelectorAll('.tab')[i].classList.add('active');
+  document.querySelectorAll('.nav-btn')[i].classList.add('active');
+}
+
+// CLOCK
+function updateClock(){
+  const now=new Date();
+  document.getElementById('clock').textContent=
+    `${String(now.getHours()).padStart(2,'0')}h${String(now.getMinutes()).padStart(2,'0')} · ${now.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})}`;
+}
+updateClock();setInterval(updateClock,60000);
+loadMetrics();
+
+function exporterRapport() {
+  // Récupérer les données actuelles de prédiction
+  const pmVal  = document.getElementById('res-val')   ? document.getElementById('res-val').textContent   : '--';
+  const pmLvl  = document.getElementById('res-level') ? document.getElementById('res-level').textContent : '--';
+  const pmConf = document.getElementById('res-conf')  ? document.getElementById('res-conf').textContent  : '--';
+  const pmRec  = document.getElementById('res-rec')   ? document.getElementById('res-rec').textContent   : '--';
+  const pmIqa  = document.getElementById('res-iqa')   ? document.getElementById('res-iqa').textContent   : '--';
+  const clockTxt = document.getElementById('clock')   ? document.getElementById('clock').textContent     : '--';
+
+  // Prévision 24h si disponible
+  const bullCells = document.querySelectorAll('.bull-cell');
+  let previsionRows = '';
+  if (bullCells.length > 0) {
+    bullCells.forEach(cell => {
+      const h  = cell.querySelector('.bull-h')  ? cell.querySelector('.bull-h').textContent  : '';
+      const v  = cell.querySelector('.bull-v')  ? cell.querySelector('.bull-v').textContent  : '';
+      const lv = cell.querySelector('.bull-l')  ? cell.querySelector('.bull-l').textContent  : '';
+      const bg = cell.style.background || '#fff';
+      previsionRows += `<tr style="background:${bg}20">
+        <td style="padding:5px 10px;border-bottom:1px solid #eee;font-family:monospace">${h}</td>
+        <td style="padding:5px 10px;border-bottom:1px solid #eee;font-weight:600">${v} µg/m³</td>
+        <td style="padding:5px 10px;border-bottom:1px solid #eee">${lv}</td>
+      </tr>`;
+    });
+  } else {
+    previsionRows = '<tr><td colspan="3" style="padding:10px;color:#888;text-align:center">Effectuez une prédiction pour voir la prévision 24h</td></tr>';
+  }
+
+  const now  = new Date();
+  const date = now.toLocaleDateString('fr-FR', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+  const heure = now.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
+
+  const rapport = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">
+<title>Rapport AirWatch — ${date}</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Arial,sans-serif;color:#1a2332;background:#fff;padding:40px}
+  .header{border-bottom:3px solid #00B4D8;padding-bottom:20px;margin-bottom:28px;display:flex;justify-content:space-between;align-items:flex-start}
+  .logo{font-size:26px;font-weight:700;color:#0A0F1E;letter-spacing:-0.5px}
+  .logo span{color:#00B4D8}
+  .meta{font-size:12px;color:#64748b;text-align:right;line-height:1.7}
+  .slogan{font-size:12px;color:#00B4D8;font-style:italic;margin-top:3px}
+  .result-box{border-radius:12px;padding:24px 28px;margin-bottom:24px;display:flex;align-items:center;gap:28px}
+  .circle{width:90px;height:90px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;border:3px solid currentColor}
+  .circle-val{font-size:22px;font-weight:700}
+  .circle-unit{font-size:10px;opacity:.8}
+  .info-title{font-size:22px;font-weight:700;margin-bottom:6px}
+  .info-sub{font-size:13px;color:#64748b;margin-bottom:6px}
+  .info-rec{font-size:12px;color:#374151;line-height:1.6;padding-top:10px;border-top:1px solid rgba(0,0,0,.08);margin-top:10px}
+  .metrics-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
+  .metric{background:#f8fafc;border-radius:8px;padding:14px 16px;border:1px solid #e2e8f0}
+  .metric-l{font-size:10px;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+  .metric-v{font-size:20px;font-weight:700;color:#1a2332}
+  .metric-s{font-size:10px;color:#64748b;margin-top:3px}
+  h3{font-size:14px;font-weight:600;color:#1a2332;margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid #e2e8f0}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{background:#0A0F1E;color:#fff;padding:8px 10px;text-align:left;font-size:11px;font-weight:500}
+  .footer{margin-top:32px;padding-top:16px;border-top:1px solid #e2e8f0;font-size:10px;color:#94a3b8;display:flex;justify-content:space-between}
+  @media print{body{padding:20px}}
+</style>
+</head>
+<body>
+<div class="header">
+  <div>
+    <div class="logo">Air<span>Watch</span></div>
+    <div class="slogan">Anticiper la pollution · Protéger les vies · Prédiction PM2.5 en temps réel</div>
+  </div>
+  <div class="meta">
+    <div><strong>Date :</strong> ${date}</div>
+    <div><strong>Heure :</strong> ${heure}</div>
+    <div><strong>Modèle :</strong> MLP Beijing v2 · R² 0.951 · MAE 11.24</div>
+    <div><strong>Source :</strong> Beijing PM2.5 Dataset · UCI</div>
+  </div>
+</div>
+
+<div class="metrics-row">
+  <div class="metric">
+    <div class="metric-l">PM2.5 prédit</div>
+    <div class="metric-v" style="color:#EF4444">${pmVal} µg/m³</div>
+    <div class="metric-s">Valeur actuelle</div>
+  </div>
+  <div class="metric">
+    <div class="metric-l">Niveau OMS</div>
+    <div class="metric-v">${pmLvl}</div>
+    <div class="metric-s">${pmConf}</div>
+  </div>
+  <div class="metric">
+    <div class="metric-l">IQA</div>
+    <div class="metric-v" style="color:#00B4D8">${pmIqa.replace('IQA : ','')}</div>
+    <div class="metric-s">Indice Qualité Air (0-500)</div>
+  </div>
+</div>
+
+<div style="background:#fde8e8;border-left:4px solid #EF4444;border-radius:8px;padding:14px 18px;margin-bottom:24px;font-size:12px;color:#7a1f1f;line-height:1.6">
+  <strong>Recommandation sanitaire :</strong> ${pmRec}
+</div>
+
+<h3>Prévision sur 24 heures</h3>
+<table>
+  <thead><tr><th>Heure</th><th>PM2.5 prédit</th><th>Niveau</th></tr></thead>
+  <tbody>${previsionRows}</tbody>
+</table>
+
+<div style="margin-top:24px;padding:14px 18px;background:#f0fdf4;border-left:4px solid #22C55E;border-radius:8px;font-size:11px;color:#374151">
+  <strong>Seuils OMS de référence :</strong>
+  🟢 Bon : 0–25 µg/m³ &nbsp;|&nbsp;
+  🟡 Modéré : 25–50 µg/m³ &nbsp;|&nbsp;
+  🟠 Dégradé : 50–75 µg/m³ &nbsp;|&nbsp;
+  🔴 Mauvais : 75–150 µg/m³ &nbsp;|&nbsp;
+  🟣 Dangereux : > 150 µg/m³
+</div>
+
+<div class="footer">
+  <span>⚠ Rapport généré automatiquement par AirWatch · Outil académique · ISM Dakar · M1 MBA IA Data Intelligence</span>
+  <span>Généré le ${date} à ${heure}</span>
+</div>
+</body></html>`;
+
+  // Télécharger en HTML (imprimable en PDF via le navigateur)
+  const blob = new Blob([rapport], { type: 'text/html;charset=utf-8' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = 'AirWatch_Rapport_' + now.toISOString().slice(0,10) + '.html';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "mae_avant_calibration": 11.159141680822824,
+  "mae_apres_calibration": 11.25925597400044,
+  "rmse_avant_calibration": 18.081481503312858,
+  "rmse_apres_calibration": 17.62473114886899,
+  "r2_avant_calibration": 0.9477475169140359,
+  "r2_apres_calibration": 0.9503540400889126,
+  "wind_cols": [
+    "wind_NE",
+    "wind_NW",
+    "wind_SE",
+    "wind_cv"
+  ],
+  "n_features": 21
+}
